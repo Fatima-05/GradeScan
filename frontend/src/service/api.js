@@ -173,3 +173,13 @@ export async function getTeacherResultsAxiosFunction() {
   console.log("getTeacherResultsAxiosFunction called");
   return await api.get("/results/teacher");
 }
+
+export async function updateQuizAxiosFunction(id, data) {
+  console.log("updateQuizAxiosFunction called");
+  return await api.put(`/quizzes/${id}`, data);
+}
+
+export async function deleteQuizAxiosFunction(id) {
+  console.log("deleteQuizAxiosFunction called");
+  return await api.delete(`/quizzes/${id}`);
+}

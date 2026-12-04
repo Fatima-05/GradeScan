@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { getTeacherResultsAxiosFunction } from "../../service/api";
 
 const STATUS_MARK = {
@@ -18,6 +18,37 @@ function marksFor(result, start, end) {
     );
     return STATUS_MARK[answer?.status] || "–";
   }).join("");
+}
+
+function issueLists(result) {
+  const answers = Array.isArray(result.answers) ? result.answers : [];
+
+  const list = (predicate) =>
+    answers
+      .filter(predicate)
+      .map((answer) => `Q${answer.questionNumber}`);
+
+  return {
+    unattempted: list((answer) => answer.status === "blank"),
+    wrong: list((answer) => answer.status === "wrong"),
+    multiple: list((answer) => answer.status === "invalid"),
+    review: answers
+      .filter((answer) => answer.needsReview)
+      .map((answer) => {
+        const reason =
+          answer.status === "invalid"
+            ? "multiple marks"
+            : answer.confidence != null
+              ? `${Math.round(answer.confidence * 100)}% confidence`
+              : "low confidence";
+
+        return `Q${answer.questionNumber} (${reason})`;
+      }),
+  };
+}
+
+function questionText(list) {
+  return list.length > 0 ? list.join(", ") : "—";
 }
 
 function groupResults(results) {
@@ -45,11 +76,13 @@ function csvCell(value) {
 
 function downloadCsv(group) {
   const header =
-    "Name,Reg#,Quiz,Set,Correct,Incorrect,Unattempted,Total,Max,Percentage,Grade\n";
+    "Name,Reg#,Quiz,Set,Correct,Incorrect,Unattempted,Total,Max,Percentage,Grade,UnattemptedQ,WrongQ,MultipleQ,NeedsReviewQ\n";
 
   const rows = group.rows
-    .map((result) =>
-      [
+    .map((result) => {
+      const issues = issueLists(result);
+
+      return [
         result.studentName,
         result.registrationNumber,
         result.quizTitle,
@@ -61,10 +94,14 @@ function downloadCsv(group) {
         result.maxQuestions,
         `${result.percentage}%`,
         result.grade,
+        issues.unattempted.join(" "),
+        issues.wrong.join(" "),
+        issues.multiple.join(" "),
+        issues.review.join(" | "),
       ]
         .map(csvCell)
-        .join(",")
-    )
+        .join(",");
+    })
     .join("\n");
 
   const blob = new Blob([header + rows], { type: "text/csv" });
@@ -152,26 +189,61 @@ export default function Results() {
                   </tr>
                 </thead>
                 <tbody>
-                  {group.rows.map((result) => (
-                    <tr key={result._id}>
-                      <td>{result.studentName || "—"}</td>
-                      <td>{result.registrationNumber}</td>
-                      <td>{marksFor(result, 1, 8)}</td>
-                      <td>{marksFor(result, 9, 16)}</td>
-                      <td>{result.correctCount}</td>
-                      <td>{result.wrongCount}</td>
-                      <td>{result.blankCount}</td>
-                      <td>
-                        {result.score}/{result.maxQuestions}
-                      </td>
-                      <td>{result.percentage}%</td>
-                      <td>
-                        <span className="badge bg-warning text-dark">
-                          {result.grade}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {group.rows.map((result) => {
+                    const issues = issueLists(result);
+                    const hasIssues =
+                      issues.unattempted.length ||
+                      issues.wrong.length ||
+                      issues.multiple.length ||
+                      issues.review.length;
+
+                    return (
+                      <Fragment key={result._id}>
+                        <tr>
+                          <td>{result.studentName || "—"}</td>
+                          <td>{result.registrationNumber}</td>
+                          <td>{marksFor(result, 1, 8)}</td>
+                          <td>{marksFor(result, 9, 16)}</td>
+                          <td>{result.correctCount}</td>
+                          <td>{result.wrongCount}</td>
+                          <td>{result.blankCount}</td>
+                          <td>
+                            {result.score}/{result.maxQuestions}
+                          </td>
+                          <td>{result.percentage}%</td>
+                          <td>
+                            <span className="badge bg-warning text-dark">
+                              {result.grade}
+                            </span>
+                          </td>
+                        </tr>
+
+                        {hasIssues && (
+                          <tr>
+                            <td colSpan={10} className="pt-0">
+                              <div className="small">
+                                <span className="me-3">
+                                  Unattempted:{" "}
+                                  <strong>{questionText(issues.unattempted)}</strong>
+                                </span>
+                                <span className="me-3">
+                                  Wrong: <strong>{questionText(issues.wrong)}</strong>
+                                </span>
+                                <span className="me-3">
+                                  Multiple marks:{" "}
+                                  <strong>{questionText(issues.multiple)}</strong>
+                                </span>
+                                <span>
+                                  Needs review:{" "}
+                                  <strong>{questionText(issues.review)}</strong>
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -180,7 +252,7 @@ export default function Results() {
       ))}
 
       <small className="text-muted">
-        <span className="fw-bold">Legend:</span> ✓ correct · ✗ wrong · – blank · ! multiple marks
+        <span className="fw-bold">Legend:</span> ✓ correct · ✗ wrong · – blank · ! multiple marks · needs review shown below each result
       </small>
     </>
   );

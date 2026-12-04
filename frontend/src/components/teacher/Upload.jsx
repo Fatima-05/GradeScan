@@ -91,7 +91,11 @@ export default function Upload() {
 
       const response = await saveResultAxiosFunction(payload);
       setSavedResult(response.data?.data || null);
-      setMessage("Result saved successfully.");
+      setMessage(
+        response.data?.replaced
+          ? "Previous scan for this student was replaced."
+          : "Result saved successfully."
+      );
     } catch (error) {
       console.error(error);
       setMessage(error.response?.data?.error?.message || "Failed to save result.");

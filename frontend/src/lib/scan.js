@@ -1,6 +1,6 @@
 import { decodeQrFromImage, loadImage } from "./qr.js";
 import { parseQuizQr } from "./quizQr.js";
-import { analyzeSheet } from "./omr.js";
+import { analyzeSheet, LOW_CONFIDENCE } from "./omr.js";
 import { extractStudentInfo } from "./ocr.js";
 import { gradeQuiz } from "./grade.js";
 
@@ -79,18 +79,26 @@ export function reportToResultPayload({ scan, quizDoc }) {
 
   if (!report || !key) return null;
 
-  const answers = report.perQuestion.map((item, index) => ({
-    questionNumber: index + 1,
-    studentAnswer: item.chosen === "multi" ? "X" : item.chosen || "",
-    status:
-      item.status === "invalid"
-        ? "invalid"
-        : item.status === "unattempted"
-          ? "blank"
-          : item.status === "incorrect"
-            ? "wrong"
-            : "correct",
-  }));
+  const answers = report.perQuestion.map((item, index) => {
+    const part = index < 8 ? "part1" : "part2";
+    const partIndex = index % 8;
+    const confidence = scan.omr?.confidence?.[part]?.[partIndex] ?? 1;
+
+    return {
+      questionNumber: index + 1,
+      studentAnswer: item.chosen === "multi" ? "X" : item.chosen || "",
+      status:
+        item.status === "invalid"
+          ? "invalid"
+          : item.status === "unattempted"
+            ? "blank"
+            : item.status === "incorrect"
+              ? "wrong"
+              : "correct",
+      confidence,
+      needsReview: item.status === "invalid" || confidence < LOW_CONFIDENCE,
+    };
+  });
 
   return {
     registrationNumber: scan.student.regNo || "",

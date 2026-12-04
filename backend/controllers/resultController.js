@@ -65,7 +65,7 @@ export const saveResultController = async (req, res) => {
     const numericPercentage = toNumber(percentage);
     const grade = computeGrade(numericPercentage, quizDoc?.passing ?? 50);
 
-    const result = await Result.create({
+    const resultFields = {
       registrationNumber,
       studentName: studentName || "",
       quiz: quizDoc?._id,
@@ -87,9 +87,35 @@ export const saveResultController = async (req, res) => {
       status: "confirmed",
       reviewed: true,
       reviewedAt: new Date(),
-    });
+      gradedAt: new Date(),
+    };
 
-    res.status(201).json({ data: result });
+    const resultFilter = quizDoc
+      ? {
+          teacherEmail: req.user.email,
+          quiz: quizDoc._id,
+          registrationNumber,
+        }
+      : {
+          teacherEmail: req.user.email,
+          quizTitle,
+          set,
+          registrationNumber,
+        };
+
+    const existingResult = await Result.findOne(resultFilter);
+
+    const result = existingResult
+      ? await Result.findOneAndUpdate(resultFilter, resultFields, {
+          new: true,
+          runValidators: true,
+        })
+      : await Result.create(resultFields);
+
+    res.status(existingResult ? 200 : 201).json({
+      data: result,
+      replaced: Boolean(existingResult),
+    });
   } catch (error) {
     res.status(500).json({
       error: { message: "Error saving result: " + error.message },

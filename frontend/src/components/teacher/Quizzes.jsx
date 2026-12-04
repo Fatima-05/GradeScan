@@ -2,7 +2,14 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { quizAxiosFunction, getQuizzesAxiosFunction, getClassSectionsAxiosFunction, getSubjectsAxiosFunction } from "../../service/api";
+import {
+  quizAxiosFunction,
+  getQuizzesAxiosFunction,
+  getClassSectionsAxiosFunction,
+  getSubjectsAxiosFunction,
+  updateQuizAxiosFunction,
+  deleteQuizAxiosFunction,
+} from "../../service/api";
 
 const quizSchema = z.object({
   title: z.string().min(1, "Quiz title is required").min(3, "Quiz title must be at least 3 characters").max(40, "Quiz title must be at most 40 characters"),
@@ -31,7 +38,7 @@ const quizSchema = z.object({
 
 /* Quizzes: a creator form + the teacher's quiz cards. */
 export default function Quizzes() {
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm({
     resolver: zodResolver(quizSchema),
     defaultValues: {
       title: "",
@@ -50,6 +57,8 @@ export default function Quizzes() {
   const [quizzes, setQuizzes] = useState([]); // is state variable mei quizzes ka data store hoga jo backend se fetch kiya jayega
   const [classSections, setClassSections] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [quizMessage, setQuizMessage] = useState("");
 
   async function fetchQuizzes() {
     try {  // ye function backend se quizzes ka data fetch karega aur state variable mei store karega
@@ -85,21 +94,97 @@ export default function Quizzes() {
   }, []);
 
   async function onQuizSubmit(data) { //this function is called when the Create quiz button is clicked
+    setQuizMessage("");
+
     try {
-      const response = await quizAxiosFunction(data); //is se data ko backend me bhej rahe hain
-      console.log("Quiz created", response.data);
+      if (editingId) {
+        await updateQuizAxiosFunction(editingId, data);
+        setQuizMessage("Quiz updated successfully.");
+      } else {
+        const response = await quizAxiosFunction(data); //is se data ko backend me bhej rahe hain
+        console.log("Quiz created", response.data);
+        setQuizMessage("Quiz created successfully.");
+      }
+
+      setEditingId(null);
+      reset();
       fetchQuizzes();
     } catch (error) {
       console.log("Quiz failed", error);
+      setQuizMessage(
+        error.response?.data?.error?.message || "Could not save quiz."
+      );
     }
-  } 
+  }
+
+  function startEditingQuiz(quiz) {
+    setEditingId(quiz._id);
+    setQuizMessage("");
+
+    reset({
+      title: quiz.title,
+      set: quiz.set,
+      className: quiz.className,
+      subject: quiz.subject,
+      negative: quiz.negative,
+      passing: quiz.passing,
+      q1: quiz.q1,
+      q2: quiz.q2,
+      q3: quiz.q3,
+      q4: quiz.q4,
+      q5: quiz.q5,
+      q6: quiz.q6,
+      q7: quiz.q7,
+      q8: quiz.q8,
+      q9: quiz.q9,
+      q10: quiz.q10,
+      q11: quiz.q11,
+      q12: quiz.q12,
+      q13: quiz.q13,
+      q14: quiz.q14,
+      q15: quiz.q15,
+      q16: quiz.q16,
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEditing() {
+    setEditingId(null);
+    setQuizMessage("");
+    reset();
+  }
+
+  async function deleteQuiz(quiz) {
+    const confirmed = window.confirm(
+      `Delete "${quiz.title} ${quiz.set}" and its saved results?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteQuizAxiosFunction(quiz._id);
+
+      if (editingId === quiz._id) {
+        cancelEditing();
+      }
+
+      fetchQuizzes();
+    } catch (error) {
+      console.log("Quiz delete failed", error);
+      setQuizMessage(
+        error.response?.data?.error?.message || "Could not delete quiz."
+      );
+    }
+  }
 
   return (
     <>
       <h2 className="mb-1">Quizzes</h2>
       <p className="text-muted mb-4">Create quizzes and manage their answer keys.</p>
 
-      {/* Create card: Bootstrap form-control + form-select + Button component */}
+      {/* Create/edit card: Bootstrap form-control + form-select + Button component */}
+      <h4 className="mb-3">{editingId ? "Edit quiz" : "Create a quiz"}</h4>
       <div className="card mb-4">
         <div className="card-body">
           <form onSubmit={handleSubmit(onQuizSubmit)}>
@@ -254,7 +339,23 @@ export default function Quizzes() {
               </div>
             </div>
             {/* Submit button: runs zod validation, then onQuizSubmit */}
-            <button type="submit" className="btn btn-warning mt-3 px-4">Create quiz</button>
+            <button type="submit" className="btn btn-warning mt-3 px-4">
+              {editingId ? "Update quiz" : "Create quiz"}
+            </button>
+
+            {editingId && (
+              <button
+                type="button"
+                className="btn btn-outline-secondary mt-3 ms-2"
+                onClick={cancelEditing}
+              >
+                Cancel
+              </button>
+            )}
+
+            {quizMessage && (
+              <div className="alert alert-info mt-3 mb-0">{quizMessage}</div>
+            )}
           </form>
         </div>
       </div>
@@ -275,7 +376,21 @@ export default function Quizzes() {
                   <small className="text-muted">{q.className} · {q.subject} · 16 questions · 30 min</small>
                   <div className="d-flex justify-content-between align-items-center mt-2">
                     <small className="text-muted">Neg: {q.negative}</small>
-                    <a href="#" className="btn btn-warning btn-sm">Download sheet</a>
+                    <div className="d-flex gap-2">
+                      <button
+                        className="btn btn-outline-warning btn-sm"
+                        onClick={() => startEditingQuiz(q)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={() => deleteQuiz(q)}
+                      >
+                        Delete
+                      </button>
+                      <a href="#" className="btn btn-warning btn-sm">Download sheet</a>
+                    </div>
                   </div>
                 </div>
               </div>

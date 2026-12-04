@@ -16,6 +16,8 @@ const resultSchema = new mongoose.Schema({
       questionNumber: Number,
       studentAnswer: String, // "A"/"B"/"C"/"D"/"X" or "" for blank
       status: { type: String, enum: ["correct", "wrong", "blank", "invalid"] },
+      confidence: { type: Number, min: 0, max: 1 },
+      needsReview: { type: Boolean, default: false },
     },
   ],
 
