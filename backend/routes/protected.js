@@ -2,27 +2,9 @@ import express from "express";
 import Student from "../models/student.js";
 import Regrade from "../models/regrade.js";
 import Result from "../models/result.js";
-import Faculty from "../models/faculty.js";
-import Admin from "../models/admin.js";
 import { authenticate, authorize } from "../middleware/auth.js";
 
 const router = express.Router();
-
-// Any authenticated user: GET /profile
-router.get("/profile", authenticate, async (req, res) => {
-  try {
-    const models = { faculty: Faculty, student: Student, admin: Admin };
-    const Model = models[req.user.role];
-    if (!Model) return res.status(404).json({ error: { message: "User not found" } });
-
-    const user = await Model.findById(req.user.id).select("-password");
-    if (!user) return res.status(404).json({ error: { message: "User not found" } });
-
-    res.json({ data: user });
-  } catch (error) {
-    res.status(500).json({ error: { message: "Error fetching profile: " + error.message } });
-  }
-});
 
 // Faculty only
 router.get("/students", authenticate, authorize("faculty"), async (req, res) => {

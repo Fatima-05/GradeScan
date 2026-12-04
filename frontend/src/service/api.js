@@ -163,3 +163,13 @@ export async function studentLoginAxiosFunction(data){
   console.log("studentLoginAxiosFunction called");
   return await api.post("/login/student", data);
 }
+
+export async function saveResultAxiosFunction(data) {
+  console.log("saveResultAxiosFunction called");
+  return await api.post("/results", data);
+}
+
+export async function getTeacherResultsAxiosFunction() {
+  console.log("getTeacherResultsAxiosFunction called");
+  return await api.get("/results/teacher");
+}

@@ -14,6 +14,7 @@ import gradingPolicyRoutes from "./routes/gradingPolicyRoutes.js";
 import regradeRoutes from "./routes/regradeRoutes.js";
 import teacherRoutes from "./routes/teacherRoutes.js";
 import protectedRoutes from "./routes/protected.js";
+import resultRoutes from "./routes/resultRoutes.js";
 import connectDB from "./config/db.js";
 // import facultySignupController from "./controllers/facultySignupController.js";
 
@@ -42,6 +43,7 @@ app.use("/subjects", subjectRoutes);
 app.use("/grading_policy", gradingPolicyRoutes);
 app.use("/regrades", regradeRoutes);
 app.use("/teachers", teacherRoutes);
+app.use("/results", resultRoutes);
 app.use("/", protectedRoutes);
 
 const PORT = process.env.PORT || 3000; // backend server ka port number define krne k liye
