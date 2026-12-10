@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { getMyGradesAxiosFunction } from "../../service/api";
+import { StudentContext } from "../StudentDashboard";
 
 /* My Grades: results come from the logged-in student's token (the backend
    filters by registrationNumber). Hard-coded numbers are gone. */
@@ -33,7 +34,7 @@ function QuestionBadges({ answers }) {
 export default function Grades() {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
-  const registrationNumber = localStorage.getItem("registrationNumber") || "your account";
+  const {registrationNumber} = useContext(StudentContext);
 
   useEffect(() => {
     async function fetchGrades() {
@@ -60,7 +61,7 @@ export default function Grades() {
   return (
     <>
       <h2 className="mb-1">My Grades</h2>
-      <p className="text-muted mb-4">{registrationNumber}</p>
+      <p className="text-muted mb-4">{registrationNumber || "your account"}</p>
 
       {loading ? (
         <div className="alert alert-secondary">Loading grades…</div>

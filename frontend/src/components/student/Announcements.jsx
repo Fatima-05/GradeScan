@@ -1,9 +1,11 @@
-import { useState, useEffect } from "react";
+import { useContext, useState, useEffect } from "react";
 import { getAnnouncementsAxiosFunction } from "../../service/api";
+import { StudentContext } from "../StudentDashboard"; 
 
 /* Announcements (student side): read-only cards. */
 export default function Announcements() {
   const [announcements, setAnnouncements] = useState([]);
+  const { registrationNumber } = useContext(StudentContext);
 
   async function fetchAnnouncements() {
     try {
@@ -28,6 +30,7 @@ export default function Announcements() {
   return (
     <>
       <h2 className="mb-1">Announcements</h2>
+      <p className="text-muted mb-4">{registrationNumber}</p>
       <p className="text-muted mb-4">Read-only — posted by your teachers.</p>
 
       {announcements.length === 0 ? (

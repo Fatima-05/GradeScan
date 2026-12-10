@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { regradeAxiosFunction, getStudentRegradesAxiosFunction, getQuizzesAxiosFunction } from "../../service/api";
+import { StudentContext } from "../StudentDashboard"; 
 
 const regradeSchema = z.object({
   registrationNumber: z.string().min(1, "Registration number is required").regex(/^(FA|SP)\d{2}-[A-Z]{2,4}-\d{3}$/, "Format: FA24-BSE-000"),
@@ -12,6 +13,8 @@ const regradeSchema = z.object({
 });
 
 export default function Regrade() {
+  const { registrationNumber } = useContext(StudentContext);
+
   const { register, handleSubmit, formState: { errors }, reset } = useForm({
     resolver: zodResolver(regradeSchema),
     defaultValues: { registrationNumber: localStorage.getItem("registrationNumber") || "", quiz: "", questionNumber: undefined, reason: "" },
@@ -40,7 +43,7 @@ export default function Regrade() {
 
       if (quizData.length > 0) { // pehli quiz ko default selection banao
         reset({
-          registrationNumber: localStorage.getItem("registrationNumber") || "",
+          registrationNumber: registrationNumber,
           quiz: `${quizData[0].title} (${quizData[0].set})`,
           questionNumber: undefined,
           reason: "",
@@ -63,7 +66,7 @@ export default function Regrade() {
 
       console.log("Regrade request sent", response.data);
       reset({
-        registrationNumber: localStorage.getItem("registrationNumber") || "",
+        registrationNumber: registrationNumber,
         quiz: quizzes.length > 0 ? `${quizzes[0].title} (${quizzes[0].set})` : "",
         questionNumber: undefined,
         reason: "",
@@ -78,6 +81,7 @@ export default function Regrade() {
   return (
     <>
       <h2 className="mb-1">Regrade Request</h2>
+      <p className="text-muted mb-4">{registrationNumber}</p> 
       <p className="text-muted mb-4">Ask your teacher to re-check an answer.</p>
 
       <div className="card mb-4">

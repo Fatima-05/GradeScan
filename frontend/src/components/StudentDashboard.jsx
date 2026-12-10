@@ -1,12 +1,16 @@
 import { Link } from "react-router-dom";
+import { createContext, useState } from "react";
 import StudentGrades from "./student/Grades.jsx";
 import StudentRegrade from "./student/Regrade.jsx";
 import StudentAnnouncements from "./student/Announcements.jsx";
+
+export const StudentContext = createContext();
 
 /* Student dashboard (viewed as Ayesha Khan): espresso sidebar like the other
    dashboards. The router passes the `section` prop (e.g. /student/grades
    passes "grades"), the sidebar highlights it, and the view renders below. */
 export default function StudentDashboard({ section }) {
+  const [registrationNumber] = useState(localStorage.getItem("registrationNumber") || "");
   let content;
   if (section === "grades") content = <StudentGrades />;
   else if (section === "regrade") content = <StudentRegrade />;
@@ -55,7 +59,9 @@ export default function StudentDashboard({ section }) {
 
       {/* The view chosen by the current route */}
       <main className="flex-grow-1 p-4 overflow-auto">
-        {content}
+        <StudentContext.Provider value={{ registrationNumber }}>
+          {content}
+        </StudentContext.Provider>
       </main>
     </div>
   );
